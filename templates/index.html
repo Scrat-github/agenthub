@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentHub - AI Agent Orchestration Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        
+        .header h1 span {
+            opacity: 0.8;
+            font-weight: 400;
+        }
+        
+        .header-actions button {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: all 0.3s;
+        }
+        
+        .header-actions button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .header-actions button.primary {
+            background: #10b981;
+            border-color: #10b981;
+        }
+        
+        .header-actions button.primary:hover {
+            background: #059669;
+        }
+        
+        .container {
+            display: flex;
+            height: calc(100vh - 70px);
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #1e293b;
+            border-right: 1px solid #334155;
+            padding: 20px;
+        }
+        
+        .sidebar h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-bottom: 15px;
+            letter-spacing: 0.5px;
+        }
+        
+        .agent-card {
+            background: #334155;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: grab;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        
+        .agent-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        
+        .agent-card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        
+        .agent-card .icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .agent-card h4 {
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        
+        .agent-card p {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .toolbar {
+            background: #1e293b;
+            padding: 15px 20px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .toolbar button {
+            background: #334155;
+            border: 1px solid #475569;
+            color: #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        
+        .toolbar button:hover {
+            background: #475569;
+        }
+        
+        .canvas-container {
+            flex: 1;
+            background: #0f172a;
+            position: relative;
+            overflow: auto;
+        }
+        
+        .canvas {
+            min-width: 100%;
+            min-height: 100%;
+            position: relative;
+            padding: 40px;
+        }
+        
+        .workflow-node {
+            position: absolute;
+            width: 200px;
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: move;
+            transition: all 0.2s;
+        }
+        
+        .workflow-node:hover {
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .workflow-node.selected {
+            border-color: #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+        }
+        
+        .workflow-node .node-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .workflow-node .node-icon {
+            font-size: 20px;
+        }
+        
+        .workflow-node .node-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .workflow-node .node-type {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+        }
+        
+        .workflow-node .node-ports {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+        
+        .port {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #475569;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .port:hover {
+            background: #667eea;
+            transform: scale(1.3);
+        }
+        
+        .port.input {
+            background: #10b981;
+        }
+        
+        .port.output {
+            background: #f59e0b;
+        }
+        
+        .right-panel {
+            width: 350px;
+            background: #1e293b;
+            border-left: 1px solid #334155;
+            padding: 20px;
+        }
+        
+        .right-panel h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+        
+        .config-section {
+            margin-bottom: 25px;
+        }
+        
+        .config-section h4 {
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: #e2e8f0;
+        }
+        
+        .config-field {
+            margin-bottom: 12px;
+        }
+        
+        .config-field label {
+            display: block;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+        
+        .config-field input,
+        .config-field select {
+            width: 100%;
+            background: #334155;
+            border: 1px solid #475569;
+            color: #e2e8f0;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        
+        .config-field input:focus,
+        .config-field select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .results-panel {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #334155;
+        }
+        
+        .result-item {
+            background: #334155;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .result-item .timestamp {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+        
+        .result-item .content {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+        
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .empty-state h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        
+        .empty-state p {
+            font-size: 14px;
+        }
+        
+        .connection-line {
+            position: absolute;
+            height: 2px;
+            background: #667eea;
+            transform-origin: left center;
+            pointer-events: none;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status-badge.running {
+            background: #f59e0b;
+            color: #000;
+        }
+        
+        .status-badge.completed {
+            background: #10b981;
+            color: #000;
+        }
+        
+        .status-badge.failed {
+            background: #ef4444;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤖 AgentHub <span>- AI Agent Orchestration Platform</span></h1>
+        <div class="header-actions">
+            <button onclick="loadDemo()">📋 Load Demo</button>
+            <button onclick="clearCanvas()">🗑️ Clear</button>
+            <button class="primary" onclick="runWorkflow()">▶️ Run Workflow</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>🎯 Agent Types</h3>
+            <div id="agentList"></div>
+        </div>
+        
+        <div class="main-content">
+            <div class="toolbar">
+                <button onclick="addNode('researcher')">➕ Researcher</button>
+                <button onclick="addNode('coder')">➕ Coder</button>
+                <button onclick="addNode('writer')">➕ Writer</button>
+                <button onclick="addNode('reviewer')">➕ Reviewer</button>
+            </div>
+            
+            <div class="canvas-container" id="canvasContainer">
+                <div class="canvas" id="canvas">
+                    <div class="empty-state" id="emptyState">
+                        <div class="icon">🎨</div>
+                        <h3>Start Building Your Workflow</h3>
+                        <p>Click the buttons above or drag agents from the sidebar<br>to create your AI agent pipeline</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="right-panel">
+            <h3>⚙️ Configuration</h3>
+            <div id="configPanel">
+                <div class="empty-state" style="padding: 40px 0;">
+                    <div class="icon" style="font-size: 32px;">🔧</div>
+                    <p style="font-size: 13px;">Select a node to configure</p>
+                </div>
+            </div>
+            
+            <div class="results-panel" id="resultsPanel" style="display: none;">
+                <h3>📊 Execution Results</h3>
+                <div id="resultsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let agents = [];
+        let nodes = [];
+        let edges = [];
+        let selectedNode = null;
+        let nodeCounter = 0;
+        
+        // Load agent types
+        async function loadAgents() {
+            try {
+                const response = await fetch('/api/agents');
+                const data = await response.json();
+                agents = data.agents;
+                renderAgentList();
+            } catch (error) {
+                console.error('Failed to load agents:', error);
+            }
+        }
+        
+        function renderAgentList() {
+            const container = document.getElementById('agentList');
+            container.innerHTML = agents.map(agent => `
+                <div class="agent-card" draggable="true" ondragstart="dragStart(event, '${agent.type}')">
+                    <div class="icon">${agent.icon}</div>
+                    <h4>${agent.name}</h4>
+                    <p>${agent.description}</p>
+                </div>
+            `).join('');
+        }
+        
+        function dragStart(event, agentType) {
+            event.dataTransfer.setData('agentType', agentType);
+        }
+        
+        // Canvas drag and drop
+        const canvas = document.getElementById('canvas');
+        canvas.addEventListener('dragover', (e) => e.preventDefault());
+        canvas.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const agentType = e.dataTransfer.getData('agentType');
+            if (agentType) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                createNode(agentType, x, y);
+            }
+        });
+        
+        function createNode(agentType, x, y) {
+            const agent = agents.find(a => a.type === agentType);
+            if (!agent) return;
+            
+            document.getElementById('emptyState').style.display = 'none';
+            
+            const node = {
+                id: `node-${++nodeCounter}`,
+                type: agentType,
+                label: agent.name,
+                x: x - 100,
+                y: y - 50,
+                config: {},
+                icon: agent.icon
+            };
+            
+            // Initialize config with defaults
+            Object.keys(agent.config).forEach(key => {
+                node.config[key] = agent.config[key].default;
+            });
+            
+            nodes.push(node);
+            renderNode(node);
+            selectNode(node);
+        }
+        
+        function addNode(agentType) {
+            const canvas = document.getElementById('canvas');
+            const x = 100 + (nodes.length * 50) % 400;
+            const y = 100 + Math.floor(nodes.length / 5) * 150;
+            createNode(agentType, x + 100, y + 50);
+        }
+        
+        function renderNode(node) {
+            const div = document.createElement('div');
+            div.className = 'workflow-node';
+            div.id = node.id;
+            div.style.left = `${node.x}px`;
+            div.style.top = `${node.y}px`;
+            div.innerHTML = `
+                <div class="node-header">
+                    <span class="node-icon">${node.icon}</span>
+                    <div>
+                        <div class="node-title">${node.label}</div>
+                        <div class="node-type">${node.type}</div>
+                    </div>
+                </div>
+                <div class="node-ports">
+                    <div class="port input" title="Input"></div>
+                    <div class="port output" title="Output"></div>
+                </div>
+            `;
+            
+            div.onclick = (e) => {
+                e.stopPropagation();
+                selectNode(node);
+            };
+            
+            // Make draggable
+            let isDragging = false;
+            let startX, startY, startLeft, startTop;
+            
+            div.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('port')) return;
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                startLeft = node.x;
+                startTop = node.y;
+                div.style.cursor = 'grabbing';
+            });
+            
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                node.x = startLeft + dx;
+                node.y = startTop + dy;
+                div.style.left = `${node.x}px`;
+                div.style.top = `${node.y}px`;
+            });
+            
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+                div.style.cursor = 'move';
+            });
+            
+            canvas.appendChild(div);
+        }
+        
+        function selectNode(node) {
+            // Remove previous selection
+            document.querySelectorAll('.workflow-node').forEach(n => n.classList.remove('selected'));
+            
+            // Add selection to current
+            const div = document.getElementById(node.id);
+            if (div) div.classList.add('selected');
+            
+            selectedNode = node;
+            renderConfigPanel(node);
+        }
+        
+        function renderConfigPanel(node) {
+            const agent = agents.find(a => a.type === node.type);
+            if (!agent) return;
+            
+            const panel = document.getElementById('configPanel');
+            panel.innerHTML = `
+                <div class="config-section">
+                    <h4>${agent.icon} ${agent.name}</h4>
+                    <p style="font-size: 12px; color: #94a3b8; margin-bottom: 15px;">${agent.description}</p>
+                </div>
+                <div class="config-section">
+                    <h4>Configuration</h4>
+                    ${Object.entries(agent.config).map(([key, config]) => `
+                        <div class="config-field">
+                            <label>${config.label}</label>
+                            ${config.type === 'select' ? `
+                                <select onchange="updateConfig('${key}', this.value)">
+                                    ${config.options.map(opt => `
+                                        <option value="${opt}" ${node.config[key] === opt ? 'selected' : ''}>${opt}</option>
+                                    `).join('')}
+                                </select>
+                            ` : `
+                                <input type="text" value="${node.config[key] || ''}" 
+                                       onchange="updateConfig('${key}', this.value)"
+                                       placeholder="Enter ${config.label.toLowerCase()}...">
+                            `}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+        
+        function updateConfig(key, value) {
+            if (selectedNode) {
+                selectedNode.config[key] = value;
+            }
+        }
+        
+        function clearCanvas() {
+            nodes = [];
+            edges = [];
+            selectedNode = null;
+            nodeCounter = 0;
+            document.getElementById('canvas').innerHTML = `
+                <div class="empty-state" id="emptyState">
+                    <div class="icon">🎨</div>
+                    <h3>Start Building Your Workflow</h3>
+                    <p>Click the buttons above or drag agents from the sidebar<br>to create your AI agent pipeline</p>
+                </div>
+            `;
+            document.getElementById('configPanel').innerHTML = `
+                <div class="empty-state" style="padding: 40px 0;">
+                    <div class="icon" style="font-size: 32px;">🔧</div>
+                    <p style="font-size: 13px;">Select a node to configure</p>
+                </div>
+            `;
+            document.getElementById('resultsPanel').style.display = 'none';
+        }
+        
+        async function loadDemo() {
+            clearCanvas();
+            try {
+                const response = await fetch('/api/workflows/demo');
+                const workflow = await response.json();
+                
+                workflow.nodes.forEach(nodeData => {
+                    const agent = agents.find(a => a.type === nodeData.type);
+                    if (agent) {
+                        const node = {
+                            id: nodeData.id,
+                            type: nodeData.type,
+                            label: nodeData.label || agent.name,
+                            x: nodeData.x,
+                            y: nodeData.y,
+                            config: nodeData.config || {},
+                            icon: agent.icon
+                        };
+                        nodes.push(node);
+                        renderNode(node);
+                    }
+                });
+                
+                edges = workflow.edges || [];
+                document.getElementById('emptyState').style.display = 'none';
+            } catch (error) {
+                console.error('Failed to load demo:', error);
+                alert('Failed to load demo workflow');
+            }
+        }
+        
+        async function runWorkflow() {
+            if (nodes.length === 0) {
+                alert('Please create a workflow first');
+                return;
+            }
+            
+            const workflow = {
+                name: 'My Workflow',
+                nodes: nodes.map(n => ({
+                    id: n.id,
+                    type: n.type,
+                    label: n.label,
+                    x: n.x,
+                    y: n.y,
+                    config: n.config
+                })),
+                edges: edges
+            };
+            
+            try {
+                const response = await fetch('/api/workflows', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(workflow)
+                });
+                const data = await response.json();
+                
+                // Start execution
+                await fetch(`/api/workflows/${data.id}/execute`, { method: 'POST' });
+                
+                // Show results panel
+                document.getElementById('resultsPanel').style.display = 'block';
+                document.getElementById('resultsList').innerHTML = `
+                    <div class="result-item">
+                        <div class="timestamp">${new Date().toLocaleTimeString()}</div>
+                        <div class="content">Workflow execution started...</div>
+                    </div>
+                `;
+                
+                // Poll for results
+                pollResults(data.id);
+            } catch (error) {
+                console.error('Failed to run workflow:', error);
+                alert('Failed to run workflow');
+            }
+        }
+        
+        async function pollResults(workflowId) {
+            // Simulate results for demo
+            setTimeout(() => {
+                const resultsList = document.getElementById('resultsList');
+                resultsList.innerHTML += `
+                    <div class="result-item">
+                        <div class="timestamp">${new Date().toLocaleTimeString()}</div>
+                        <div class="content">
+                            <span class="status-badge completed">Completed</span><br><br>
+                            <strong>Research Agent:</strong> Found 15 relevant sources about AI Agent Orchestration<br><br>
+                            <strong>Writer Agent:</strong> Created technical article draft (1,240 words)<br><br>
+                            <strong>Reviewer Agent:</strong> Score: 8.5/10 - "Well structured, minor clarity improvements suggested"
+                        </div>
+                    </div>
+                `;
+            }, 3000);
+        }
+        
+        // Initialize
+        loadAgents();
+        
+        // Click canvas to deselect
+        canvas.addEventListener('click', (e) => {
+            if (e.target === canvas) {
+                document.querySelectorAll('.workflow-node').forEach(n => n.classList.remove('selected'));
+                selectedNode = null;
+                document.getElementById('configPanel').innerHTML = `
+                    <div class="empty-state" style="padding: 40px 0;">
+                        <div class="icon" style="font-size: 32px;">🔧</div>
+                        <p style="font-size: 13px;">Select a node to configure</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
